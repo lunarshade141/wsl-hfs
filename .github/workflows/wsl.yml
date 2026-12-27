@@ -1,0 +1,19 @@
+name: wsl-hfs
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y flex bison libssl-dev libelf-dev bc cpio
+      - run: git clone --depth 1 --branch linux-msft-wsl-6.18.58.1 https://github.com/microsoft/WSL2-Linux-Kernel k
+      - run: |
+          cd k
+          cp Microsoft/config-wsl .config
+          ./scripts/config -e HFSPLUS_FS -d DEBUG_INFO_BTF
+          make olddefconfig
+          grep CONFIG_HFSPLUS_FS=y .config
+          make -j$(nproc) bzImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wsl-kernel
+          path: k/arch/x86/boot/bzImage
